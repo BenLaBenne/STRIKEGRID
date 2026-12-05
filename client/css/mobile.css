@@ -1,0 +1,19 @@
+/* STRIKEGRID - client/css/mobile.css (landscape touch controls) */
+#touch-ui { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+#touch-look { position: absolute; right: 0; top: 0; width: 55%; height: 100%; pointer-events: auto; }
+#joy-base { position: absolute; left: 26px; bottom: 26px; width: 130px; height: 130px; border-radius: 50%; background: rgba(20,28,33,.45); border: 2px solid rgba(90,110,122,.5); pointer-events: auto; }
+#joy-knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 50%; background: rgba(255,157,46,.5); border: 2px solid rgba(255,157,46,.8); transform: translate(-50%, -50%); }
+.touch-buttons { position: absolute; display: grid; gap: 10px; pointer-events: auto; }
+.touch-buttons.right { right: 22px; bottom: 90px; grid-template-columns: 64px 64px; }
+.touch-buttons.left { left: 180px; bottom: 30px; }
+.tbtn { width: 64px; height: 64px; border-radius: 50%; background: rgba(20,28,33,.55); color: #cfd6dc; border: 2px solid rgba(90,110,122,.6); font-size: 12px; font-weight: 700; letter-spacing: 1px; touch-action: none; }
+.tbtn:active, .tbtn.pressed { background: rgba(255,157,46,.4); border-color: #ff9d2e; }
+.tbtn.big { width: 84px; height: 84px; background: rgba(227,59,59,.35); border-color: rgba(227,59,59,.8); }
+.tbtn.small { width: 48px; height: 48px; font-size: 14px; }
+/* safe areas: notches etc (spec 2.2) */
+#touch-ui { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+/* portrait warning */
+#portrait-warning { position: fixed; inset: 0; background: #0b0e11; color: #cfd6dc; z-index: 100; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; text-align: center; }
+@media (orientation: portrait) {
+  body.touch-mode #portrait-warning { display: flex; }
+}

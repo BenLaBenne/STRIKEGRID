@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>STRIKEGRID — Tactical 1v1 FPS</title>
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/menus.css">
+<link rel="stylesheet" href="css/hud.css">
+<link rel="stylesheet" href="css/mobile.css">
+</head>
+<body>
+  <div id="app">
+    <!-- AUTH SCREEN -->
+    <div id="screen-auth" class="screen active">
+      <div class="auth-box">
+        <div class="logo">STRIKE<span>GRID</span></div>
+        <div class="tagline">TACTICAL 1v1 — BEST OF THREE</div>
+        <div class="tabs">
+          <button id="tab-login" class="tab active">LOGIN</button>
+          <button id="tab-register" class="tab">REGISTER</button>
+        </div>
+        <input id="auth-username" type="text" maxlength="20" placeholder="Username" autocomplete="username">
+        <input id="auth-password" type="password" maxlength="100" placeholder="Password (min 8 chars)" autocomplete="current-password">
+        <button id="auth-submit" class="btn-primary">ENTER THE GRID</button>
+        <div id="auth-error" class="form-error"></div>
+        <div class="auth-footer">PC: mouse + WASD/ZQSD &nbsp;|&nbsp; Mobile: landscape + touch controls</div>
+      </div>
+    </div>
+
+    <!-- MAIN MENU / HUB -->
+    <div id="screen-menu" class="screen">
+      <header class="menu-header">
+        <div class="logo small">STRIKE<span>GRID</span></div>
+        <nav class="menu-nav">
+          <button data-section="play" class="nav-btn active">PLAY</button>
+          <button data-section="loadouts" class="nav-btn">LOADOUTS</button>
+          <button data-section="shop" class="nav-btn">SHOP</button>
+          <button data-section="career" class="nav-btn">CAREER</button>
+          <button data-section="social" class="nav-btn">SOCIAL</button>
+          <button data-section="settings" class="nav-btn">SETTINGS</button>
+          <button data-section="news" class="nav-btn">NEWS</button>
+        </nav>
+        <div class="menu-user">
+          <span id="user-name"></span>
+          <span id="user-level" class="chip"></span>
+          <span id="user-credits" class="chip credits"></span>
+          <button id="btn-logout" class="btn-ghost">LOGOUT</button>
+        </div>
+      </header>
+      <main id="menu-content" class="menu-content">
+        <!-- sections injected by menus -->
+      </main>
+    </div>
+
+    <!-- MATCH QUEUE OVERLAY -->
+    <div id="screen-queue" class="screen overlay">
+      <div class="queue-box">
+        <div class="spinner"></div>
+        <div id="queue-status">SEARCHING FOR OPPONENT…</div>
+        <div id="queue-note" class="dim">Ranked: humans only. Classic: bot substitute after 10 s.</div>
+        <button id="btn-cancel-queue" class="btn-ghost">CANCEL</button>
+      </div>
+    </div>
+
+    <!-- MATCH END SUMMARY -->
+    <div id="screen-summary" class="screen overlay">
+      <div class="summary-box">
+        <div id="summary-title">MATCH COMPLETE</div>
+        <div id="summary-body"></div>
+        <div class="summary-actions">
+          <button id="btn-rematch" class="btn-primary">PLAY AGAIN</button>
+          <button id="btn-to-menu" class="btn-ghost">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME CANVAS + HUD -->
+    <div id="screen-game" class="screen">
+      <canvas id="game-canvas"></canvas>
+      <div id="hud">
+        <div class="hud-top">
+          <div class="score-pips" id="hud-score"></div>
+          <div class="round-timer" id="hud-timer">3:00</div>
+          <div class="match-mode" id="hud-mode">CLASSIC</div>
+        </div>
+        <div class="hud-round-banner" id="hud-banner"></div>
+        <div class="killfeed" id="hud-killfeed"></div>
+        <div class="hud-bottom-left">
+          <div class="health-armor">
+            <div class="bar health"><div id="hud-health"></div><span id="hud-health-text">100</span></div>
+            <div class="bar armor"><div id="hud-armor"></div><span id="hud-armor-text">75</span></div>
+          </div>
+        </div>
+        <div class="hud-bottom-right">
+          <div class="weapon-name" id="hud-weapon">SCAR</div>
+          <div class="ammo"><span id="hud-ammo">25</span><span class="dim">/ <span id="hud-reserve">90</span></span></div>
+          <div class="grenades" id="hud-grenades"></div>
+        </div>
+        <div class="crosshair" id="hud-crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+        <div class="hitmarker" id="hud-hitmarker"></div>
+        <div class="damage-vignette" id="hud-damage"></div>
+        <div class="blind-overlay" id="hud-blind"></div>
+        <div class="sudden-death" id="hud-suddendeath">SUDDEN DEATH — NEXT ELIMINATION WINS</div>
+        <div class="countdown" id="hud-countdown"></div>
+        <div class="spectator-bar" id="hud-spectator" hidden>
+          SPECTATING <span id="spec-follow">free cam</span> — <button id="spec-cycle">SWITCH VIEW</button> — <button id="spec-exit">EXIT</button>
+        </div>
+      </div>
+      <!-- touch controls (mobile) -->
+      <div id="touch-ui" hidden>
+        <div id="touch-joy"><div id="joy-base"><div id="joy-knob"></div></div></div>
+        <div id="touch-look"></div>
+        <div class="touch-buttons right">
+          <button id="tb-fire" class="tbtn big">FIRE</button>
+          <button id="tb-ads" class="tbtn">ADS</button>
+          <button id="tb-reload" class="tbtn">RLD</button>
+          <button id="tb-jump" class="tbtn">JMP</button>
+          <button id="tb-crouch" class="tbtn">CRH</button>
+          <button id="tb-interact" class="tbtn">USE</button>
+          <button id="tb-w1" class="tbtn small">1</button>
+          <button id="tb-w2" class="tbtn small">2</button>
+        </div>
+        <div class="touch-buttons left">
+          <button id="tb-grenade" class="tbtn">GRN</button>
+        </div>
+      </div>
+      <div id="pause-menu" hidden>
+        <div class="pause-box">
+          <div class="pause-title">PAUSED</div>
+          <button id="btn-resume" class="btn-primary">RESUME</button>
+          <button id="btn-quit-match" class="btn-danger">FORFEIT MATCH</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

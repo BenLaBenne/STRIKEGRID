@@ -1,0 +1,57 @@
+/* STRIKEGRID - client/css/main.css (base layout, auth, shared) */
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0e11; color: #cfd6dc; }
+body { font-family: 'Segoe UI', 'Ubuntu', 'Noto Sans', sans-serif; user-select: none; }
+#app { position: fixed; inset: 0; }
+.screen { position: absolute; inset: 0; display: none; }
+.screen.active { display: block; }
+.screen.overlay { background: rgba(5, 7, 9, 0.82); backdrop-filter: blur(3px); z-index: 40; }
+
+.dim { opacity: 0.55; font-size: 12px; }
+.chip { background: #1a2026; border: 1px solid #2d363d; padding: 2px 8px; border-radius: 3px; font-size: 12px; }
+.chip.credits { color: #ffd35c; }
+
+/* ---------- auth ---------- */
+#screen-auth { display: none; align-items: center; justify-content: center;
+  background: radial-gradient(1200px 700px at 50% 20%, #17242b 0%, #0b0e11 70%); }
+#screen-auth.active { display: flex; }
+.auth-box { width: min(400px, 92vw); background: #11181c; border: 1px solid #232d34; padding: 34px 30px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.logo { font-size: 44px; letter-spacing: 8px; font-weight: 800; color: #e8edf1; }
+.logo span { color: #ff9d2e; }
+.logo.small { font-size: 20px; letter-spacing: 4px; }
+.tagline { margin: 6px 0 22px; font-size: 11px; letter-spacing: 3px; color: #7c8b96; }
+.tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+.tab { flex: 1; background: #1a2026; color: #8fa0ac; border: 1px solid #232d34; padding: 8px; cursor: pointer; font-weight: 600; letter-spacing: 2px; }
+.tab.active { background: #23303a; color: #fff; border-color: #ff9d2e55; }
+.auth-box input { width: 100%; margin: 8px 0; padding: 12px 14px; background: #0d1317; color: #fff; border: 1px solid #232d34; font-size: 15px; outline: none; }
+.auth-box input:focus { border-color: #ff9d2e88; }
+.btn-primary { width: 100%; padding: 13px; background: linear-gradient(180deg, #ff9d2e, #e07f10); color: #14100a; font-weight: 800; letter-spacing: 2px; border: none; cursor: pointer; margin-top: 10px; font-size: 15px; }
+.btn-primary:hover { filter: brightness(1.1); }
+.btn-ghost { background: transparent; color: #9fb0bc; border: 1px solid #2d363d; padding: 8px 16px; cursor: pointer; letter-spacing: 1px; }
+.btn-ghost:hover { border-color: #7c8b96; }
+.btn-danger { background: #7e1d1d; color: #ffdada; border: 1px solid #a32b2b; padding: 12px; cursor: pointer; width: 100%; margin-top: 8px; font-weight: 700; }
+.form-error { color: #ff8080; font-size: 12px; min-height: 18px; margin-top: 8px; }
+.auth-footer { margin-top: 18px; font-size: 10px; color: #5c6772; letter-spacing: 1px; }
+
+/* ---------- queue overlay ---------- */
+.queue-box { margin: auto; text-align: center; display: flex; flex-direction: column; gap: 16px; align-items: center; }
+.spinner { width: 54px; height: 54px; border: 3px solid #23303a; border-top-color: #ff9d2e; border-radius: 50%; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- summary ---------- */
+.summary-box { margin: auto; width: min(560px, 94vw); background: #11181c; border: 1px solid #2d363d; padding: 28px; text-align: center; }
+#summary-title { font-size: 26px; font-weight: 800; letter-spacing: 4px; margin-bottom: 18px; }
+.summary-actions { display: flex; gap: 10px; margin-top: 20px; }
+.summary-actions .btn-primary { width: auto; flex: 1; }
+.summary-actions .btn-ghost { flex: 1; }
+.round-row { display: flex; justify-content: space-between; padding: 6px 10px; background: #0d1317; margin: 4px 0; font-size: 13px; }
+.summary-stats { display: flex; justify-content: space-around; margin: 14px 0; }
+.summary-stat { text-align: center; }
+.summary-stat b { display: block; font-size: 22px; color: #fff; }
+.summary-stat span { font-size: 11px; color: #7c8b96; letter-spacing: 1px; }
+
+/* ---------- pause ---------- */
+#pause-menu { position: absolute; inset: 0; background: rgba(5,7,9,.75); display: flex; align-items: center; justify-content: center; z-index: 60; }
+.pause-box { width: 280px; background: #11181c; border: 1px solid #2d363d; padding: 22px; display: flex; flex-direction: column; gap: 10px; }
+.pause-title { text-align: center; letter-spacing: 4px; font-weight: 800; margin-bottom: 6px; }
+canvas#game-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

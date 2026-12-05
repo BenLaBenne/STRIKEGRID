@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STRIKEGRID — Administration</title>
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <div id="admin-login" class="admin-login">
+    <div class="login-box">
+      <div class="logo">STRIKE<span>GRID</span> <small>ADMIN</small></div>
+      <input id="admin-user" placeholder="Username" autocomplete="username">
+      <input id="admin-pass" type="password" placeholder="Password" autocomplete="current-password">
+      <button id="admin-login-btn">SIGN IN</button>
+      <div id="admin-login-err" class="err"></div>
+    </div>
+  </div>
+
+  <div id="admin-app" class="admin-app" hidden>
+    <aside class="sidebar">
+      <div class="logo small">SG <small>ADMIN</small></div>
+      <nav id="admin-nav">
+        <button data-section="dashboard" class="active">Dashboard</button>
+        <button data-section="players">Players</button>
+        <button data-section="maps">Maps / Editor</button>
+        <button data-section="weapons">Weapons</button>
+        <button data-section="cosmetics">Cosmetics</button>
+        <button data-section="shop">Shop</button>
+        <button data-section="seasons">Seasons</button>
+        <button data-section="moderation">Reports / Moderation</button>
+        <button data-section="news">News</button>
+        <button data-section="settings">Settings</button>
+        <button data-section="admins">Admins</button>
+        <button data-section="audit">Audit Logs</button>
+      </nav>
+      <div class="sidebar-foot">
+        <span id="admin-who"></span>
+        <button id="admin-logout">Logout</button>
+      </div>
+    </aside>
+    <main id="admin-content"></main>
+  </div>
+
+  <!-- map editor modal (full screen) -->
+  <div id="editor-modal" hidden>
+    <div class="editor-shell">
+      <div class="editor-toolbar">
+        <button id="ed-tool-select" class="tbtn active" title="Select / move (S)">SEL</button>
+        <button id="ed-tool-wall" class="tbtn" title="Place wall (W)">WALL</button>
+        <button id="ed-tool-obstacle" class="tbtn" title="Place obstacle">OBST</button>
+        <button id="ed-tool-floor" class="tbtn" title="Place floor">FLOOR</button>
+        <button id="ed-tool-decor" class="tbtn" title="Place decor (visual)">DECOR</button>
+        <button id="ed-tool-spawn" class="tbtn" title="Place spawn (2 required)">SPAWN</button>
+        <button id="ed-tool-pickup" class="tbtn" title="Place weapon pickup">PICKUP</button>
+        <span class="sep"></span>
+        <select id="ed-material" title="Material">
+          <option value="concrete">concrete</option>
+          <option value="metal">metal</option>
+          <option value="wood">wood</option>
+          <option value="sandbag">sandbag</option>
+          <option value="hazard">hazard</option>
+        </select>
+        <select id="ed-pickup-weapon" title="Pickup weapon" hidden>
+          <option value="scar">SCAR</option><option value="smg">SMG</option>
+          <option value="shotgun">Shotgun</option><option value="sniper">Sniper</option>
+        </select>
+        <span class="sep"></span>
+        <button id="ed-copy" class="tbtn" title="Copy selection (Ctrl+C)">COPY</button>
+        <button id="ed-paste" class="tbtn" title="Paste (Ctrl+V)">PASTE</button>
+        <button id="ed-undo" class="tbtn" title="Undo (Ctrl+Z)">UNDO</button>
+        <button id="ed-redo" class="tbtn" title="Redo (Ctrl+Y)">REDO</button>
+        <button id="ed-delete" class="tbtn danger" title="Delete selection (Del)">DEL</button>
+        <span class="sep"></span>
+        <button id="ed-validate" class="tbtn">VALIDATE</button>
+        <button id="ed-test" class="tbtn">TEST</button>
+        <button id="ed-save" class="tbtn ok">SAVE DRAFT</button>
+        <button id="ed-publish" class="tbtn ok">PUBLISH</button>
+        <button id="ed-close" class="tbtn danger">CLOSE</button>
+      </div>
+      <div class="editor-main">
+        <canvas id="editor-canvas"></canvas>
+        <div class="editor-side">
+          <div class="side-block">
+            <label>Name</label><input id="ed-name" type="text" maxlength="60">
+            <label>Description</label><textarea id="ed-desc" rows="2"></textarea>
+          </div>
+          <div class="side-block">
+            <label>Dimensions (grid cells)</label>
+            <div class="row"><input id="ed-w" type="number" min="2" max="20" style="width:60px"> × <input id="ed-h" type="number" min="2" max="20" style="width:60px"></div>
+            <div class="dim hint">default 6×8 · other presets 8×10, 10×12, 20×20 · custom ≤ 20</div>
+          </div>
+          <div class="side-block">
+            <label>Compatible modes</label>
+            <label class="row"><input type="checkbox" id="ed-mode-classic" checked> classic</label>
+            <label class="row"><input type="checkbox" id="ed-mode-ranked" checked> ranked</label>
+          </div>
+          <div class="side-block" id="ed-props">
+            <label>Selection properties</label>
+            <div id="ed-prop-fields"><div class="dim">nothing selected</div></div>
+          </div>
+          <div class="side-block">
+            <label>Validation</label>
+            <div id="ed-validation" class="dim">not run yet</div>
+          </div>
+          <div class="side-block">
+            <label>Objects: <span id="ed-count">0</span></label>
+            <div class="hint">Click grid to place · drag to move · G rotate · +/- scale · click to select · Ctrl+click multi-select</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
