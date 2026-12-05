@@ -54,4 +54,10 @@ body { font-family: 'Segoe UI', 'Ubuntu', 'Noto Sans', sans-serif; user-select: 
 #pause-menu { position: absolute; inset: 0; background: rgba(5,7,9,.75); display: flex; align-items: center; justify-content: center; z-index: 60; }
 .pause-box { width: 280px; background: #11181c; border: 1px solid #2d363d; padding: 22px; display: flex; flex-direction: column; gap: 10px; }
 .pause-title { text-align: center; letter-spacing: 4px; font-weight: 800; margin-bottom: 6px; }
+
+/* ---------- click-to-capture mouse overlay ---------- */
+#lock-notice { position: absolute; inset: 0; background: rgba(5,7,9,.45); display: flex; align-items: center; justify-content: center; z-index: 55; cursor: pointer; }
+.lock-box { width: 340px; background: #11181c; border: 1px solid #2d363d; padding: 18px 22px; text-align: center; }
+.lock-title { letter-spacing: 3px; font-weight: 800; margin-bottom: 8px; color: #ffd23f; }
+
 canvas#game-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

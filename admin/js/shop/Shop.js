@@ -1,4 +1,6 @@
 // STRIKEGRID - admin/js/shop/Shop.js
+const $ = (id) => document.getElementById(id);
+
 export async function render(el, { api }) {
   const items = await api('GET', '/admin/cosmetics');
   const shop = await api('GET', '/admin/shop');

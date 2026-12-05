@@ -125,6 +125,14 @@
           <button id="tb-grenade" class="tbtn">GRN</button>
         </div>
       </div>
+      <!-- click-to-capture overlay: browsers refuse pointer lock outside user
+           gestures, so when auto-lock fails the player clicks here to lock -->
+      <div id="lock-notice" hidden>
+        <div class="lock-box">
+          <div class="lock-title">CLICK TO CAPTURE MOUSE</div>
+          <div class="dim">Automatic mouse lock was blocked by the browser.<br>Click anywhere on this overlay to aim with the mouse.</div>
+        </div>
+      </div>
       <div id="pause-menu" hidden>
         <div class="pause-box">
           <div class="pause-title">PAUSED</div>

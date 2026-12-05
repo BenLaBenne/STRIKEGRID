@@ -49,6 +49,7 @@ export class Game {
 
     this.wireNet();
     this.wireUI();
+    this.wireLockEvents();
     this.running = true;
     this.clock = performance.now();
     this.lastCountdownSec = -1;
@@ -67,6 +68,7 @@ export class Game {
     un('btn-quit-match', 'click', () => { this.net.send('match:leave', {}); this.end(); });
     un('spec-cycle', 'click', () => this.cycleSpectator());
     un('spec-exit', 'click', () => this.end());
+    un('lock-notice', 'click', () => { this.hideLockNotice(); this.requestPointerLock(); });
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Escape' && this.running && !this.spectating) this.togglePause();
     });
@@ -77,12 +79,58 @@ export class Game {
     const open = !menu.hidden;
     menu.hidden = open;
     if (open) { document.exitPointerLock?.(); }
-    else this.requestPointerLock();
+    else { this.hideLockNotice(); this.requestPointerLock(); }
   }
 
+  // ------------------------------------------------------------ mouse lock
+  // Browsers only honour requestPointerLock() from a user gesture. Calling
+  // it from WS events (round:live) or after awaits (setupMatch) is refused
+  // with "document is not focused / not called from a user event handler".
+  // We attempt it anyway (some browsers still allow it), swallow failures
+  // (no more uncaught promise rejections), and surface a clickable notice:
+  // its click IS a user gesture, so re-requesting from there always works.
   requestPointerLock() {
-    if (this.isTouch) return;
-    this.canvas.requestPointerLock?.();
+    if (this.isTouch || this.spectating) return;
+    let p = null;
+    try { p = this.canvas.requestPointerLock?.(); } catch { p = null; }
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => this.showLockNotice());
+    } else {
+      // Legacy path (e.g. Firefox): resolved via pointerlockerror event; if
+      // the lock is still absent shortly after, show the clickable notice.
+      setTimeout(() => {
+        if (this.running && document.pointerLockElement !== this.canvas) this.showLockNotice();
+      }, 300);
+    }
+  }
+
+  showLockNotice() {
+    if (this.isTouch || this.spectating) return;
+    const n = document.getElementById('lock-notice');
+    if (n) n.hidden = false;
+  }
+
+  hideLockNotice() {
+    const n = document.getElementById('lock-notice');
+    if (n) n.hidden = true;
+  }
+
+  wireLockEvents() {
+    this.onLockChange = () => {
+      if (document.pointerLockElement === this.canvas) { this.hideLockNotice(); return; }
+      // Lock lost while the round is live and no menu is open (browser ESC
+      // releases the lock without delivering keydown): open the pause menu
+      // so the player is never stuck without mouse look.
+      const pause = document.getElementById('pause-menu');
+      if (this.running && !this.spectating && this.controller?.active
+          && pause && pause.hidden) {
+        pause.hidden = false;
+        this.controller.active = false;
+      }
+    };
+    this.onLockError = () => this.showLockNotice();
+    document.addEventListener('pointerlockchange', this.onLockChange);
+    document.addEventListener('pointerlockerror', this.onLockError);
   }
 
   // ---------------------------------------------------------------- netcode
@@ -243,6 +291,7 @@ export class Game {
     this.hud.banner('MATCH OVER');
     setTimeout(() => {
       document.getElementById('screen-game').classList.remove('active');
+      this.hideLockNotice();
       document.exitPointerLock?.();
       this.net.emit('ui:summary', d);
     }, 1400);
@@ -253,6 +302,7 @@ export class Game {
     this.controller.stopInputStream();
     document.getElementById('screen-game').classList.remove('active');
     document.getElementById('pause-menu').hidden = true;
+    this.hideLockNotice();
     document.exitPointerLock?.();
     this.net.emit('ui:matchEnded', {});
   }

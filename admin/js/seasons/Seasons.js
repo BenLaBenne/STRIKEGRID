@@ -1,4 +1,6 @@
 // STRIKEGRID - admin/js/seasons/Seasons.js
+const $ = (id) => document.getElementById(id);
+
 export async function render(el, { api }) {
   const r = await api('GET', '/admin/seasons');
   if (!r.ok) { el.innerHTML = '<div class="err">' + r.error + '</div>'; return; }

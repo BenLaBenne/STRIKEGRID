@@ -50,13 +50,21 @@ async function doAuth() {
 async function enterHub() {
   showScreen('screen-menu');
   menu = new MenuUI(net);
+  // Bind nav/queue handlers immediately: a slow or blocked WebSocket must
+  // never leave the hub unresponsive (nav was dead until connect() settled).
+  bindHubEvents();
   await menu.refreshIdentity();
   menu.show('play');
-  await net.connect().catch(() => {});
-  bindHubEvents();
+  net.connect().catch(() => {});
 }
 
+let hubBound = false;
 function bindHubEvents() {
+  if (hubBound) { // re-login must not stack duplicate WS listeners
+    document.querySelectorAll('.nav-btn').forEach((b) => { b.onclick = () => menu.show(b.dataset.section); });
+    return;
+  }
+  hubBound = true;
   document.querySelectorAll('.nav-btn').forEach((b) => {
     b.onclick = () => menu.show(b.dataset.section);
   });
@@ -69,6 +77,14 @@ function bindHubEvents() {
 
   // matchmaking / match events over WS
   net.on('match:queued', (d) => { $('queue-status').textContent = `IN QUEUE (${d.mode.toUpperCase()})…`; });
+  // A dropped WS removes the server-side queue entry; on reconnect, if the
+  // queue screen is still up, transparently re-join the remembered mode so
+  // the search never silently stalls (Render free tier recycles connections).
+  net.on('welcome', () => {
+    if ($('screen-queue').classList.contains('active') && menu?.queueMode && !game?.running) {
+      net.send('match:queue', { join: 1, mode: menu.queueMode });
+    }
+  });
   net.on('match:found', () => { $('screen-queue').classList.remove('active'); });
   net.on('match:failed', () => {
     $('screen-queue').classList.remove('active');

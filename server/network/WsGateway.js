@@ -50,7 +50,8 @@ export function attachWsGateway(httpServer) {
       const token = url.searchParams.get('token') || tokenFromReq(req);
       if (!token) return ws.close(4401, 'authentication required');
       const ctx = await verifySessionToken(token);
-      if (!ctx || ctx.blocked) return ws.close(4403, 'account ' + (ctx.blocked || 'invalid'));
+      // ctx may be null (unknown/expired token): guard before reading ctx.blocked
+      if (!ctx || ctx.blocked) return ws.close(4403, 'account ' + ((ctx && ctx.blocked) || 'invalid'));
       session = new ClientSession(ws, ctx.user);
       ws.sgSession = session;
       registerSession(session.userId, session);

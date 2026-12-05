@@ -1,5 +1,7 @@
 // STRIKEGRID - admin/js/settings/Settings.js
 // Runtime settings (spec 15.4) - hot reloaded into the live engine.
+const $ = (id) => document.getElementById(id);
+
 export async function render(el, { api }) {
   const r = await api('GET', '/admin/settings');
   if (!r.ok) { el.innerHTML = '<div class="err">' + r.error + '</div>'; return; }

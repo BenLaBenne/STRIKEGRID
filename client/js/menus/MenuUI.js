@@ -38,7 +38,13 @@ export class MenuUI {
       settings: () => this.renderSettings(content),
       news: () => this.renderNews(content),
     }[section];
-    render().catch((e) => { content.innerHTML = '<div class="form-error">Failed to load: ' + esc(e.message) + '</div>'; });
+    if (typeof render !== 'function') {
+      content.innerHTML = '<div class="form-error">Unknown section.</div>';
+      return;
+    }
+    // Promise.resolve: sync renderers (settings) must not break .catch (bugfix
+    // "render() is undefined" when opening SETTINGS).
+    Promise.resolve(render()).catch((e) => { content.innerHTML = '<div class="form-error">Failed to load: ' + esc(e.message) + '</div>'; });
   }
 
   // ------------------------------------------------------------------ PLAY
@@ -72,6 +78,7 @@ export class MenuUI {
   }
 
   joinQueue(mode) {
+    this.queueMode = mode; // remembered so a reconnect can re-join silently
     this.net.send('match:queue', { join: 1, mode });
     $('screen-menu').classList.remove('active');
     $('screen-queue').classList.add('active');
@@ -358,7 +365,7 @@ export class MenuUI {
   }
 
   // -------------------------------------------------------------- SETTINGS
-  renderSettings(el) {
+  async renderSettings(el) {
     const sens = parseFloat(localStorage.getItem('sg_sens') || '1.0');
     const invert = localStorage.getItem('sg_inverty') === '1';
     const quality = localStorage.getItem('sg_quality') || 'medium';

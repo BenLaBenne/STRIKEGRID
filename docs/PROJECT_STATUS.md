@@ -1,10 +1,12 @@
 # STRIKEGRID — Project status
 
 **Date:** 2026-12-05
-**Version:** 0.1 (vertical slice, feature-complete core)
+**Version:** 0.1.1 (vertical slice + production feedback hotfix)
 **Overall status:** playable end-to-end: auth -> hub -> matchmaking -> 1v1 match (bot
 or human) -> best-of-three with sudden death -> progression/credits -> shop ->
-admin panel with live map editor. 26 automated tests green.
+admin panel with live map editor. 26 automated tests green. Live-deployment
+bug reports (settings crash, admin `$` crash, pointer-lock refusals) fixed
+and re-verified in a real browser — see CHANGELOG 0.1.1.
 
 ## Verified working (executed, not just written)
 
@@ -16,7 +18,8 @@ admin panel with live map editor. 26 automated tests green.
 - Bot AI: LOS vision (no wallhack, smoke blocks vision), reaction time, aim error
 - Rapier 3D simulation: kinematic character controllers, hitscan + projectile weapons,
   4 grenade types, armor absorption, pickups with respawn
-- Client 3D FPS in browser: rendering, prediction + reconciliation, HUD, mobile touch UI
+- Client 3D FPS in browser: rendering, prediction + reconciliation, HUD, mobile touch UI;
+  browser-compliant pointer lock (click-to-capture overlay + pause-on-lock-loss)
 - Admin panel in browser: dashboard, players + sanctions/gifts, maps + 3D editor
   (grid placement, undo/redo, copy/paste, validation, versioning, publish), weapons
   hot-reload, cosmetics, shop rotations, seasons, moderation, news, settings,

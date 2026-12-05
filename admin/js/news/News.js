@@ -1,4 +1,6 @@
 // STRIKEGRID - admin/js/news/News.js
+const $ = (id) => document.getElementById(id);
+
 export async function render(el, { api }) {
   const r = await api('GET', '/admin/news');
   el.innerHTML = `

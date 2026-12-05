@@ -86,6 +86,11 @@ Legend: [x] done & verified by execution · [~] implemented, needs in-game tunin
 - [x] Performance basics: low-poly procedural assets, quality presets, throttled
       broadcasts, capped WS payloads
 - [x] Deployment docs for Render/Alwaysdata free tiers + warnings
+- [x] Hotfix 0.1.1 from live Render feedback: hub SETTINGS crash (render()
+      undefined), admin Cosmetics/Shop/Seasons/News/Settings `$ is not defined`,
+      pointer-lock refusals (click-to-capture overlay + lock-loss pause),
+      dead nav during WS handshake, silent queue stall on reconnect, WsGateway
+      null-deref on invalid tokens — all fixed and browser-verified
 - [ ] Load testing at scale (needs real hosting)
 - [ ] Public beta deployment
 
