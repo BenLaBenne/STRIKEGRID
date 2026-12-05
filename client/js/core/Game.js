@@ -69,6 +69,9 @@ export class Game {
     un('spec-cycle', 'click', () => this.cycleSpectator());
     un('spec-exit', 'click', () => this.end());
     un('lock-notice', 'click', () => { this.hideLockNotice(); this.requestPointerLock(); });
+    // Clicking the game canvas while the pointer is free (overlay hidden,
+    // lock lost in an edge case) is a gesture: capture from there too.
+    un('game-canvas', 'click', () => { this.hideLockNotice(); this.requestPointerLock(); });
     window.addEventListener('keydown', (e) => {
       if (e.code === 'Escape' && this.running && !this.spectating) this.togglePause();
     });
@@ -83,25 +86,43 @@ export class Game {
   }
 
   // ------------------------------------------------------------ mouse lock
-  // Browsers only honour requestPointerLock() from a user gesture. Calling
-  // it from WS events (round:live) or after awaits (setupMatch) is refused
-  // with "document is not focused / not called from a user event handler".
-  // We attempt it anyway (some browsers still allow it), swallow failures
-  // (no more uncaught promise rejections), and surface a clickable notice:
-  // its click IS a user gesture, so re-requesting from there always works.
+  // Browsers only honour requestPointerLock() when (a) the document is
+  // visible AND focused and (b) the call happens inside a genuine user
+  // gesture (or the brief "transient activation" window right after one).
+  // Calling it from WS handlers (round:live) or after awaits (setupMatch)
+  // is refused — and the browser logs EVERY refusal to the console even
+  // when our promise handling swallows the error. So we never send a
+  // request the browser will reject: we timestamp the last user interaction
+  // and only attempt within that window; every other context gets the
+  // clickable overlay (its click IS a gesture, so locking from there
+  // always works and produces zero console noise).
   requestPointerLock() {
-    if (this.isTouch || this.spectating) return;
+    if (this.isTouch || this.spectating) return false;
+    if (document.pointerLockElement === this.canvas) return true; // already captured
+    if (!this.lockPreconditionsOk()) { this.showLockNotice(); return false; }
     let p = null;
     try { p = this.canvas.requestPointerLock?.(); } catch { p = null; }
     if (p && typeof p.catch === 'function') {
       p.catch(() => this.showLockNotice());
     } else {
-      // Legacy path (e.g. Firefox): resolved via pointerlockerror event; if
-      // the lock is still absent shortly after, show the clickable notice.
+      // Legacy path (e.g. older Firefox): resolved via pointerlockerror; if
+      // the lock is still absent shortly after, keep the overlay up so the
+      // user can click again.
       setTimeout(() => {
         if (this.running && document.pointerLockElement !== this.canvas) this.showLockNotice();
       }, 300);
     }
+    return true;
+  }
+
+  // Conditions the browser itself checks before accepting the request.
+  // Verifying them ourselves means a refused call (and its console log)
+  // can never happen from our code.
+  lockPreconditionsOk() {
+    if (document.visibilityState !== 'visible') return false; // "document is not visible"
+    if (document.hasFocus && !document.hasFocus()) return false; // "document is not focused"
+    if (performance.now() - (this.gestureAt ?? -1e9) > 1000) return false; // no live user gesture
+    return true;
   }
 
   showLockNotice() {
@@ -116,6 +137,16 @@ export class Game {
   }
 
   wireLockEvents() {
+    // Timestamp every real user interaction (capture phase, passive): the
+    // gesture window below is what makes our requests always browser-valid.
+    this.gestureAt = -1e9;
+    const mark = () => { this.gestureAt = performance.now(); };
+    document.addEventListener('pointerdown', mark, true);
+    document.addEventListener('keydown', mark, true);
+    this.unbind.push(() => {
+      document.removeEventListener('pointerdown', mark, true);
+      document.removeEventListener('keydown', mark, true);
+    });
     this.onLockChange = () => {
       if (document.pointerLockElement === this.canvas) { this.hideLockNotice(); return; }
       // Lock lost while the round is live and no menu is open (browser ESC
@@ -129,8 +160,21 @@ export class Game {
       }
     };
     this.onLockError = () => this.showLockNotice();
+    this.onVisibility = () => {
+      // Tab returned to the foreground mid-match without the mouse captured
+      // (e.g. round went live while hidden): offer the click-to-capture
+      // overlay instead of firing a request the browser would refuse.
+      if (document.visibilityState === 'visible' && this.running && !this.spectating
+          && document.pointerLockElement !== this.canvas) this.showLockNotice();
+    };
     document.addEventListener('pointerlockchange', this.onLockChange);
     document.addEventListener('pointerlockerror', this.onLockError);
+    document.addEventListener('visibilitychange', this.onVisibility);
+    this.unbind.push(() => {
+      document.removeEventListener('pointerlockchange', this.onLockChange);
+      document.removeEventListener('pointerlockerror', this.onLockError);
+      document.removeEventListener('visibilitychange', this.onVisibility);
+    });
   }
 
   // ---------------------------------------------------------------- netcode
@@ -168,6 +212,9 @@ export class Game {
     on('round:live', () => {
       this.hud.banner('FIGHT');
       this.controller.active = !this.spectating;
+      // Gesture-guarded: outside a live interaction this shows the
+      // click-to-capture overlay instead of a refused request (the browser
+      // logs every refusal to the console even when we catch the error).
       this.requestPointerLock();
     });
     on('round:finished', (d) => {
@@ -210,7 +257,11 @@ export class Game {
     this.weaponView.setWeapon('scar', null);
     document.getElementById('screen-game').classList.add('active');
     this.controller.startInputStream();
-    this.requestPointerLock();
+    // We are inside WS-driven async code (post-await): zero chance the
+    // browser accepts a pointer-lock request here. Show the capture
+    // overlay directly — its click is a user gesture and always works,
+    // and no refused request ever reaches the browser console.
+    this.showLockNotice();
   }
 
   fallbackMap() {
@@ -363,4 +414,4 @@ export class Game {
     }
     void dt;
   }
-}
+} 
