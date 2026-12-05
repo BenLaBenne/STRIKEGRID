@@ -1,13 +1,14 @@
 # STRIKEGRID — Project status
 
 **Date:** 2026-12-05
-**Version:** 0.1.3 (vertical slice + production feedback hotfixes)
+**Version:** 0.1.4 (vertical slice + production feedback hotfixes)
 **Overall status:** playable end-to-end: auth -> hub -> matchmaking -> 1v1 match (bot
 or human) -> best-of-three with sudden death -> progression/credits -> shop ->
 admin panel with live map editor. 26 automated tests green. Live-deployment
 bug reports (settings crash, admin `$` crash, pointer-lock refusals, pause
-screen that never closes, sounds dead until reload) fixed and re-verified in a
-real browser — see CHANGELOG 0.1.1 / 0.1.2 / 0.1.3.
+screen that never closes, sounds dead until reload, 40 s wait before round 1,
+map invisible at round start) fixed and re-verified in a real browser —
+see CHANGELOG 0.1.1 – 0.1.4.
 
 ## Verified working (executed, not just written)
 

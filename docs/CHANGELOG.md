@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.1.4 — 2026-12-05 — round-start latency / map visibility hotfix
+
+Live report: "long time before the first round and when the round is started
+I can't see the map (it's lagging)". Root causes found by reading the ready
+protocol and the map-loading path, fix verified in a real browser with
+phase-transition timing:
+
+### Fixed
+- **40 s dead wait before round 1 (ready protocol never completed):** the
+  server holds every match in `waiting_ready` until all players send the
+  `match:ready` WS signal (bots auto-ready) — but the browser client never
+  sent it, so each match idled the full 40 s timeout before the countdown.
+  The client now signals `match:ready` right after the arena is fully built
+  (scene + Rapier prediction), so round 1 starts the moment the client can
+  actually see the map. Re-sends on reconnect are harmless; the 40 s timeout
+  stays as a safety net for crashed/legacy clients.
+- **Map invisible at round start (two slow HTTP round trips):** the client
+  fetched the map over `GET /api/maps` + `GET /api/map-versions/{id}` after
+  `match:started` — on cold free-tier hosting those seconds left the player
+  staring at an empty arena (and the mesh build then landed right around
+  round live, i.e. "lagging"). The server now embeds the full `mapData` in
+  the `match:started` WS payload; the client builds from it directly (HTTP
+  fallback kept for robustness).
+- **Misleading pre-round countdown:** the HUD rendered the whole 40 s
+  `waiting_ready` timeout as giant countdown digits, reading as "a long time
+  before the first round". Only the real 3 s pre-round countdown is shown
+  now; other phases clear the display.
+
+### Verified (real Chromium via agent-browser, local boot)
+- Phase timeline instrumented via HUD MutationObserver: click PLAY →
+  bot-fallback match at 10 s (by design, spec 4.1) → client builds arena +
+  signals ready in <1 s → ROUND 1 banner at ~11 s → FIGHT at ~14 s
+  (was ~53-60 s: 40 s ready timeout + slow HTTP map fetches).
+- Arena renders during the countdown phase (screenshot pixel analysis:
+  85 distinct colors, luminance variance — not a blank screen) and during
+  live play (59% non-dark pixels).
+- Browser console and server log clean (no protocol violations from the
+  new `match:ready` signal); 26/26 automated tests green.
+
 ## 0.1.3 — 2026-12-05 — pause screen / audio hotfix
 
 Live report: "The pause screen does not disappear when I click Resume; I have

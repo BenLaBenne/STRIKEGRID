@@ -251,14 +251,18 @@ export class Game {
   }
 
   async setupMatch(d) {
-    // full map data comes from /api/maps + version fetch
-    const res = await this.net.api('GET', '/maps?mode=' + (d.mode || 'classic'));
-    let mapData = null;
-    if (res.ok) {
-      const version = res.data.maps.find((m) => m.version_id === d.mapVersionId) || res.data.maps[0];
-      if (version) {
-        const vres = await this.net.api('GET', '/map-versions/' + version.version_id).catch(() => null);
-        if (vres && vres.ok) mapData = vres.data.mapData;
+    // Map data now arrives WITH the match:started WS message (server embeds
+    // it) — no HTTP round trips, so the arena appears immediately even on
+    // slow hosting. HTTP fetch kept as a fallback for robustness.
+    let mapData = d.mapData || null;
+    if (!mapData) {
+      const res = await this.net.api('GET', '/maps?mode=' + (d.mode || 'classic'));
+      if (res.ok) {
+        const version = res.data.maps.find((m) => m.version_id === d.mapVersionId) || res.data.maps[0];
+        if (version) {
+          const vres = await this.net.api('GET', '/map-versions/' + version.version_id).catch(() => null);
+          if (vres && vres.ok) mapData = vres.data.mapData;
+        }
       }
     }
     if (!mapData) mapData = this.fallbackMap();
@@ -272,6 +276,11 @@ export class Game {
     this.weaponView.setWeapon('scar', null);
     document.getElementById('screen-game').classList.add('active');
     this.controller.startInputStream();
+    // Arena fully built (scene + prediction): tell the server we are ready.
+    // It holds the match in waiting_ready until BOTH players signal (bots
+    // auto-ready) — before this was sent, every match idled the full 40 s
+    // timeout before round 1. Re-sending on reconnect is harmless.
+    this.net.send('match:ready', {});
     // We are inside WS-driven async code (post-await): zero chance the
     // browser accepts a pointer-lock request here. Show the capture
     // overlay directly — its click is a user gesture and always works,
@@ -332,16 +341,21 @@ export class Game {
     this.lastSnapshot = d;
     this.hud.updateFromSnapshot(d);
     this.effects.updateGrenades(d.grenades);
-    // countdown display
-    if (d.phase === 'countdown' || d.phase === 'waiting_ready') {
+    // countdown display — only the real pre-round countdown (3 s). The
+    // waiting_ready phase used to render its whole 40 s timeout as digits,
+    // which read as "a long time before the first round".
+    if (d.phase === 'countdown') {
       const sec = Math.ceil(d.countdownLeft ?? 0);
-      if (d.phase === 'countdown' && sec !== this.lastCountdownSec) {
+      if (sec !== this.lastCountdownSec) {
         this.lastCountdownSec = sec;
         this.hud.countdown(sec > 0 ? sec : '');
         audio.beep(660, 0.07, 0.18);
       }
     } else if (d.phase === 'live') {
       if (this.lastCountdownSec !== -1) { this.hud.countdown(null); this.lastCountdownSec = -1; this.needSpawnInit = true; }
+    } else if (this.lastCountdownSec !== -1) {
+      this.hud.countdown(null);
+      this.lastCountdownSec = -1;
     }
     // pickups visibility
     for (const holder of this.pickups) {

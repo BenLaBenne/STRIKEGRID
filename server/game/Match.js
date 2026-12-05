@@ -289,7 +289,10 @@ export class Match {
   }
 
   sendFullState(session, slot) {
-    session.send({ t: 'match:started', d: { matchId: this.id, mode: this.mode, map: this.mapName, dimensions: this.mapData.dimensions, mapVersionId: this.mapVersionId, scores: this.scores, round: this.roundNumber, phase: this.phase } });
+    // mapData is embedded: the client builds the arena from this message
+    // directly, avoiding two HTTP round trips that, on free hosting tiers,
+    // delayed the map by seconds (arena invisible when the round went live).
+    session.send({ t: 'match:started', d: { matchId: this.id, mode: this.mode, map: this.mapName, dimensions: this.mapData.dimensions, mapVersionId: this.mapVersionId, mapData: this.mapData, scores: this.scores, round: this.roundNumber, phase: this.phase } });
     session.send({ t: 'match:state', d: this.buildSnapshot(slot) });
     this.players.filter((p) => p.slot !== slot).forEach((p) => session.send({ t: 'player:joined', d: { slot: p.slot, name: p.name, userId: p.userId, isBot: p.isBot } }));
   }

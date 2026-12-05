@@ -104,6 +104,13 @@ Legend: [x] done & verified by execution · [~] implemented, needs in-game tunin
       until reload (AudioContext created outside gestures stayed suspended —
       now gesture-bootstrapped) — all fixed and verified in a full browser
       match with a clean console
+- [x] Hotfix 0.1.4 from live Render feedback: 40 s dead wait before round 1
+      (client never sent the match:ready signal the server waits for — now
+      sent once the arena is built), map invisible at round start (two slow
+      HTTP map fetches replaced by mapData embedded in the match:started WS
+      payload, HTTP kept as fallback), waiting_ready no longer rendered as
+      giant countdown digits — verified with instrumented phase timeline:
+      PLAY -> ROUND 1 at ~11 s -> FIGHT at ~14 s (was ~53-60 s)
 - [ ] Load testing at scale (needs real hosting)
 - [ ] Public beta deployment
 

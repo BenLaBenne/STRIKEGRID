@@ -1,0 +1,122 @@
+# STRIKEGRID
+
+Tactical 3D FPS — competitive 1v1 duels, best-of-three, playable on PC and mobile browsers.
+Created by **TB_Games**. Server-authoritative multiplayer on Node.js + Rapier 3D physics.
+
+- Client: HTML5 / CSS3 / ES modules / **Three.js** (render) / **Rapier 3D** (movement prediction)
+- Server: **Node.js** + Express + **WebSocket** + **PostgreSQL** (pg-mem embedded engine for dev/tests)
+- No TypeScript, no mandatory build step — plain JavaScript ES modules everywhere.
+
+## Quick start (development)
+
+```bash
+npm install
+npm start                     # http://localhost:3000 (client) + /admin (admin panel)
+```
+
+First boot automatically runs migrations and seeds:
+- Weapons (SCAR / SMG / Shotgun / Sniper), settings, admin roles/permissions
+- 18 cosmetics + shop rotation, Season 1 battle pass (50 levels), 8 missions
+- Two published maps (Grid Alpha 6x8, Grid Bravo 8x10)
+- The `TB_Games` OWNER account
+
+**Dev-only owner bootstrap password:** `TBGames_Dev!2026`
+In production ALWAYS set `OWNER_PASSWORD` in the environment (the server refuses
+to create the owner with the dev password when `NODE_ENV=production`).
+
+### Default dev account table
+
+| Account | Role | Password (dev only) |
+| --- | --- | --- |
+| TB_Games | owner | `TBGames_Dev!2026` (or `OWNER_PASSWORD`) |
+| any registered player | player | your own |
+
+## Configuration (environment variables)
+
+See `.env.example`. Key variables:
+
+| Variable | Purpose |
+| --- | --- |
+| `PORT` | HTTP/WS port (Render injects this) |
+| `DATABASE_URL` | **PostgreSQL** connection string. Absent -> embedded pg-mem (dev/tests) |
+| `NODE_ENV` | `production` enforces env-var secrets |
+| `OWNER_USERNAME` / `OWNER_PASSWORD` | First-boot owner bootstrap |
+| `SESSION_SECRET` | Session hashing pepper |
+| `SERVE_STATIC` | Serve client/admin from the Node process (set `false` when hosting the client on Alwaysdata) |
+| `CORS_ORIGIN` | Restrictive origin in production |
+
+## Database
+
+- Production: any PostgreSQL 12+ (`DATABASE_URL`). Migrations run automatically at boot
+  (`database/migrations/*.js`, tracked in `schema_migrations`).
+- Development/tests: embedded **pg-mem** engine — zero setup, same SQL.
+
+```bash
+npm run migrate   # explicit migration run
+npm run seed      # explicit seed run (idempotent)
+```
+
+## Tests
+
+```bash
+npm test
+```
+
+26 automated tests: unit (map validation, weapon configs, rank tiers),
+integration (auth, atomic shop purchases), security (admin permission enforcement,
+owner-only bans, WS protocol validation, flooding, mute enforcement) and
+multiplayer (full bot match + full human-vs-human match over the real WebSocket
+protocol, including server-side progression assertions).
+
+## Deployment (Render free + Alwaysdata free)
+
+Per the cahier des charges (section 21), free tiers are for prototyping only:
+
+1. **Render (free web service)** — hosts this Node server (`npm start`).
+   WebSockets work on Render; free services sleep after inactivity (cold start delay).
+2. **Alwaysdata (free)** — hosts the static `client/` + `admin/` folders (or keep
+   `SERVE_STATIC=true` and serve everything from Render). Point the client at the
+   server URL by hosting it behind the same domain or adjusting `NetClient`.
+3. **PostgreSQL** — Render's managed Postgres free trial or any external Postgres;
+   set `DATABASE_URL`. **Never rely on the in-memory engine in production** (it does not persist).
+4. Set `OWNER_PASSWORD`, `SESSION_SECRET`, `NODE_ENV=production`, `SERVE_STATIC`,
+   restrictive `CORS_ORIGIN`.
+
+> The spec is explicit: free tiers do NOT guarantee a competitive 24/7 FPS service.
+> Use them for demos; migrate the match server to a persistent host before a public beta.
+
+## Project layout
+
+```
+client/   game client (Three.js FPS, HUD, menus, mobile touch controls)
+admin/    admin panel (dashboard, players, weapons, cosmetics, shop, seasons,
+          moderation, news, settings, admins, audit + 3D map editor)
+server/   Node server: api/, auth/, game/ (match manager), simulation/ (Rapier),
+          matchmaking/, bots/, spectators/, progression/, economy/, social/,
+          moderation/, network/ (WS gateway), maps/, weapons/, db/
+shared/   client-safe contracts: configs (weapons, grenades, movement, maps),
+          constants, protocol schema, validators (incl. map validation)
+database/ migrations + seeds (PostgreSQL)
+tests/    unit / integration / security / multiplayer suites
+docs/     PROJECT_STATUS, TASKS, SPEC_MAPPING, OPEN_QUESTIONS, CHANGELOG
+```
+
+## Controls
+
+**PC:** mouse look · LMB fire · RMB aim · WASD/ZQSD move · Space jump · Ctrl crouch ·
+Shift run · R reload · E interact (pickups) · 1/2 weapon slots · G grenade · Esc pause.
+
+**Mobile (landscape):** left virtual joystick · right look zone · FIRE / ADS / RLD /
+JMP / CRH / USE buttons · weapon switch buttons.
+
+## Non-negotiables honoured (cahier section 27)
+
+1. Server authority over combat, results, inventory, currency ✓
+2. No bots in ranked ✓ (bot fallback exists in classic only)
+3. No pay-to-win (cosmetics only) ✓
+4. Published maps are versioned; matches pin their version ✓
+5. Admin permissions verified server-side on every route ✓
+6. Permanent bans require OWNER human validation ✓
+7. Spectator stream delayed server-side, filtered data ✓
+8. Atomic, non-duplicable purchases/rewards ✓
+9. Modular standard JavaScript ✓

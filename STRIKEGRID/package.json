@@ -1,0 +1,35 @@
+{
+  "name": "strikegrid",
+  "version": "0.1.4",
+  "description": "STRIKEGRID - tactical 3D 1v1 FPS by TB_Games (PC + mobile, server-authoritative multiplayer)",
+  "main": "server/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js --dev",
+    "migrate": "node server/db/migrate.js",
+    "seed": "node database/seeds/seed.js",
+    "test": "node --test tests/unit/*.mjs tests/integration/*.mjs tests/security/*.mjs tests/multiplayer/*.mjs",
+    "test:unit": "node --test tests/unit/",
+    "test:integration": "node --test tests/integration/",
+    "test:multiplayer": "node --test tests/multiplayer/",
+    "test:security": "node --test tests/security/"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.14.0",
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "pg": "^8.12.0",
+    "three": "^0.170.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "pg-mem": "^3.0.0"
+  },
+  "author": "TB_Games",
+  "license": "Proprietary"
+}
