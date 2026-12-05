@@ -1,5 +1,9 @@
 /* STRIKEGRID - client/css/main.css (base layout, auth, shared) */
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* The `hidden` attribute must always win over display rules below (e.g.
+   #pause-menu / #lock-notice use display:flex): without this, author styles
+   override the UA [hidden] rule and a shown overlay can never be hidden. */
+[hidden] { display: none !important; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0e11; color: #cfd6dc; }
 body { font-family: 'Segoe UI', 'Ubuntu', 'Noto Sans', sans-serif; user-select: none; }
 #app { position: fixed; inset: 0; }

@@ -21,6 +21,28 @@ export class AudioManager {
     return true;
   }
 
+  // Autoplay policies (Firefox/Chrome) leave an AudioContext "suspended"
+  // when it is created outside a user gesture — and our first sound often
+  // fires from a WebSocket event (round start), i.e. exactly that. The
+  // context then stays silent until some later gesture happens to call
+  // ensure() again, which players experience as "no sound until I reload".
+  // Creating/resuming it during real gestures fixes this permanently: the
+  // capture-phase listeners run inside the gesture, so the context exists
+  // and runs by the time gameplay needs it, and they detach once running.
+  attachUnlock() {
+    if (this.unlockBound) return;
+    this.unlockBound = true;
+    const unlock = () => {
+      this.ensure();
+      if (this.ctx && this.ctx.state === 'running') {
+        window.removeEventListener('pointerdown', unlock, true);
+        window.removeEventListener('keydown', unlock, true);
+      }
+    };
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+  }
+
   noiseBuffer(dur = 0.3) {
     const len = Math.floor(this.ctx.sampleRate * dur);
     const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);

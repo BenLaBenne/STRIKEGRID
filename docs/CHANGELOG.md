@@ -1,5 +1,92 @@
 # Changelog
 
+## 0.1.3 — 2026-12-05 — pause screen / audio hotfix
+
+Live report: "The pause screen does not disappear when I click Resume; I have
+to reload the page to be able to listen to the sounds." Two root causes,
+both verified in a real browser before and after the fix:
+
+### Fixed
+- **Pause screen could never disappear (CSS):** `#pause-menu` and
+  `#lock-notice` are styled `display: flex`, and an author rule overrides the
+  browser's built-in `[hidden] { display: none }` — so once shown, setting
+  `element.hidden = true` changed nothing visually (confirmed live:
+  `getComputedStyle(...).display === 'flex'` with `hidden === true`). Added
+  `[hidden] { display: none !important; }` to the stylesheet; the attribute
+  now always wins. This also protected every other hidden-attributed element
+  (touch UI, spectator bar, capture overlay).
+- **togglePause() lock logic was inverted:** opening the pause menu
+  *requested* the pointer lock (a locked canvas swallows clicks, so the menu
+  became unclickable) while RESUME *exited* the lock and never restored
+  `controller.active` — the game stayed frozen after resuming. Now: pausing
+  freezes the player and releases the mouse; resuming restores control when
+  the round is live and re-locks the pointer from the RESUME click itself
+  (a user gesture, so the request always engages).
+- **Sounds died until page reload (autoplay policy):** the AudioContext was
+  created lazily on the first sound, which fires from a WebSocket event
+  (round start) — outside any user gesture — so Firefox created it
+  suspended and it stayed silent for the whole session. Added
+  `audio.attachUnlock()`: capture-phase pointerdown/keydown listeners
+  create/resume the context inside real gestures (auto-detaching once
+  running), bootstrapped at app start.
+- Belt-and-braces: the capture overlay refuses to show while the pause menu
+  is open (the menu owns the screen; RESUME re-locks); a round going live
+  while paused keeps the player frozen until RESUME; lock-loss pause also
+  hides any capture overlay.
+
+### Verified (real Chromium via agent-browser, full match vs bot)
+- `hidden` attribute now yields `computed display: none` for both overlays
+  (was `flex` before the fix — reproduced the deployed bug exactly).
+- Rapid in-match sequence: click capture overlay → locked; ESC → pause menu
+  visible + pointer released; real click on RESUME → **menu disappears**
+  (`display: none`), **pointer re-locked**, capture overlay hidden,
+  **AudioContext `running`** — and a second ESC→RESUME cycle behaves the
+  same; timer keeps ticking, console completely empty.
+- 26/26 automated tests green after the changes.
+
+## 0.1.2 — 2026-12-05 — zero-noise pointer lock
+
+Follow-up to the 0.1.1 hotfix: the deployed site still showed Firefox console
+messages `La demande de verrouillage du pointeur a été refusée…` (at
+Game.js:95 and page level). Root cause: 0.1.1 still *attempted* the automatic
+`requestPointerLock()` from WS-driven contexts (`round:live`) and post-await
+code (`setupMatch`) and merely swallowed the JS rejection — but the browser
+itself logs every refused request to the console, even when the promise
+rejection is handled.
+
+### Fixed
+- `Game.requestPointerLock()` never sends a request the browser would refuse:
+  new `lockPreconditionsOk()` gate (document visible + focused + a user
+  interaction within the last second, tracked via capture-phase
+  pointerdown/keydown timestamps). Outside the gate the clickable "CLICK TO
+  CAPTURE MOUSE" overlay is shown instead — no request, no console log.
+- `setupMatch` (WS-driven, post-await) now shows the capture overlay directly
+  instead of attempting an auto-lock that would be refused.
+- `round:live` auto-lock goes through the same gate: during a live gesture it
+  locks instantly; otherwise the overlay appears.
+- New `visibilitychange` handler: returning to a visible tab mid-match with
+  the pointer free (e.g. round went live while the tab was hidden — the
+  "le document n'est pas visible" report) offers the capture overlay.
+- Canvas click while the pointer is free also captures (belt-and-braces
+  gesture path).
+- Early return when the pointer is already captured (no redundant requests).
+- All lock-event listeners (pointerlockchange/error/visibilitychange, gesture
+  trackers) are pushed into the unbind registry.
+
+### Verified (real Chromium via agent-browser against a local boot)
+- Full bot-match lifecycle (queue → 10 s fallback → countdown → live rounds →
+  summary screen) with a **completely empty console**: no refused-lock
+  messages, no page errors.
+- Trusted (real input event) click on the capture overlay →
+  `document.pointerLockElement === game-canvas`; notice auto-hides.
+- Synthetic clicks (no user activation) are correctly declined by the gate
+  with no request and no console output.
+- 26/26 automated tests still green after the change.
+- Note: the Firefox devtools `Erreur dans les liens source : URL
+  constructor: is not a valid URL` on `wasm:…WebAssembly.instantiate` is a
+  devtools source-map quirk when inspecting the Rapier WASM module — it is
+  not raised by game code and needs no code change.
+
 ## 0.1.1 — 2026-12-05 — production feedback hotfix
 
 Bug reports from the live Render deployment (strikegrid.onrender.com), each

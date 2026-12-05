@@ -91,6 +91,19 @@ Legend: [x] done & verified by execution · [~] implemented, needs in-game tunin
       pointer-lock refusals (click-to-capture overlay + lock-loss pause),
       dead nav during WS handshake, silent queue stall on reconnect, WsGateway
       null-deref on invalid tokens — all fixed and browser-verified
+- [x] Hotfix 0.1.2 from live Render feedback: Firefox still logged refused
+      pointer-lock requests (browser logs every refusal even when the JS
+      rejection is handled) — requests now gated on user gesture +
+      visibility/focus so no refusal can ever occur; setupMatch shows the
+      capture overlay directly; visibilitychange recapture prompt; verified
+      full bot match with a completely empty browser console
+- [x] Hotfix 0.1.3 from live Render feedback: pause screen never closed on
+      RESUME (CSS display:flex overrode the hidden attribute — [hidden] now
+      display:none !important), togglePause lock logic was inverted (resume
+      now restores control + re-locks from the click gesture), sounds dead
+      until reload (AudioContext created outside gestures stayed suspended —
+      now gesture-bootstrapped) — all fixed and verified in a full browser
+      match with a clean console
 - [ ] Load testing at scale (needs real hosting)
 - [ ] Public beta deployment
 

@@ -79,10 +79,20 @@ export class Game {
 
   togglePause() {
     const menu = document.getElementById('pause-menu');
-    const open = !menu.hidden;
-    menu.hidden = open;
-    if (open) { document.exitPointerLock?.(); }
-    else { this.hideLockNotice(); this.requestPointerLock(); }
+    const wasShown = !menu.hidden; // menu currently open? -> this toggle RESUMES
+    menu.hidden = wasShown;       // toggle visibility (CSS makes [hidden] win)
+    if (wasShown) {
+      // RESUME: the click on the RESUME button (or its keydown) is itself
+      // the user gesture the lock gate requires, so this request engages.
+      this.hideLockNotice();
+      this.controller.active = !this.spectating && this.lastSnapshot?.phase === 'live';
+      this.requestPointerLock();
+    } else {
+      // PAUSE: freeze the player and release the mouse (requesting the
+      // lock here would swallow menu clicks behind the locked canvas).
+      this.controller.active = false;
+      document.exitPointerLock?.();
+    }
   }
 
   // ------------------------------------------------------------ mouse lock
@@ -127,6 +137,10 @@ export class Game {
 
   showLockNotice() {
     if (this.isTouch || this.spectating) return;
+    // While the pause menu is open it owns the screen: its RESUME button
+    // re-locks, so the capture overlay must not stack on top of it.
+    const pause = document.getElementById('pause-menu');
+    if (pause && !pause.hidden) return;
     const n = document.getElementById('lock-notice');
     if (n) n.hidden = false;
   }
@@ -157,6 +171,7 @@ export class Game {
           && pause && pause.hidden) {
         pause.hidden = false;
         this.controller.active = false;
+        this.hideLockNotice();
       }
     };
     this.onLockError = () => this.showLockNotice();
@@ -211,10 +226,10 @@ export class Game {
     });
     on('round:live', () => {
       this.hud.banner('FIGHT');
-      this.controller.active = !this.spectating;
-      // Gesture-guarded: outside a live interaction this shows the
-      // click-to-capture overlay instead of a refused request (the browser
-      // logs every refusal to the console even when we catch the error).
+      // If the pause menu is open when the round goes live, keep the player
+      // frozen: RESUME restores control (and the lock) via its own gesture.
+      const paused = !document.getElementById('pause-menu')?.hidden;
+      this.controller.active = !this.spectating && !paused;
       this.requestPointerLock();
     });
     on('round:finished', (d) => {
@@ -414,4 +429,4 @@ export class Game {
     }
     void dt;
   }
-} 
+}

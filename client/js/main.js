@@ -146,6 +146,9 @@ function showSummary(d) {
 
 // ------------------------------------------------------------------ boot
 initAuth();
+// Bootstrap the audio context inside real user gestures so autoplay
+// policies can never leave it suspended (sounds survive without reload).
+audio.attachUnlock();
 // auto-login with stored token
 (async () => {
   if (net.token) {
